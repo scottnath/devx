@@ -1,6 +1,6 @@
 # test/
 
-Test infrastructure. The tests themselves live beside the code they cover (`atproto/sync.test.ts`, `cli/atproto.test.ts`, `release-notes.test.ts`, `scripts/deps-commit-message.test.ts`).
+Test infrastructure for unit tests. (Storybook interaction tests are separate: play functions in each `*.stories.ts`, run in the Storybook UI and Chromatic — see [atproto/components/README.md](../atproto/components/README.md#stories).) The unit tests live beside the code they cover (`atproto/sync.test.ts`, `cli/atproto.test.ts`, `release-notes.test.ts`, `scripts/deps-commit-message.test.ts`).
 
 ```bash
 npm test                                         # everything, with coverage

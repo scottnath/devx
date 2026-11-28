@@ -1,6 +1,6 @@
 # @scottnath/devx
 
-Shared dev tooling for scottnath repositories: semantic-release with gitmoji, Astro, and Storybook for Astro.
+Shared dev tooling for scottnath repositories: semantic-release with gitmoji, Astro, Storybook for Astro, and Chromatic visual tests.
 
 Install as a devDependency from [GitHub Packages](https://github.com/scottnath/devx/packages). Tooling packages are bundled in `dependencies` and install transitively. Add `typescript` explicitly in your repo — it is not transitive.
 
@@ -61,7 +61,7 @@ Release notes group commits into Breaking Changes, New Features, Bug Fixes, Crit
     "preview": "npm run preview -w site",
     "typecheck": "npm run typecheck -w site",
     "storybook": "npm run storybook -w site",
-    "build-storybook": "npm run build-storybook -w site"
+    "build-storybook": "npm run build-storybook -w site --"
   },
   "devDependencies": {
     "@scottnath/devx": "^2.0.0",
@@ -143,6 +143,7 @@ export default defineAstroPreview({
 **Example story (`src/components/Welcome.stories.ts`):**
 
 ```typescript
+import { expect } from 'storybook/test';
 import preview from '../../.storybook/preview';
 import Welcome from './Welcome.astro';
 
@@ -155,12 +156,52 @@ export const Default = meta.story({
   args: {
     name: 'Storybook',
   },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText('Welcome, Storybook!')).toBeVisible();
+  },
 });
 ```
 
+Import `expect` (and `fn`, `userEvent`, …) from `storybook/test`. In Storybook 10 that is built in; the old `@storybook/test` package is deprecated. Write `component: Welcome` with no type cast — a cast hides the component from Storybook's indexer and the story will not pre-render in the static build.
+
+## Interaction tests
+
+Write a `play` function on each story, as in the example above ([Storybook: interaction tests](https://storybook.js.org/docs/writing-tests/interaction-testing)). Play functions run in the Storybook UI's Interactions panel while you work, and in Chromatic on every push, which fails the build when one throws.
+
+## Visual tests with Chromatic
+
+The `chromatic` CLI comes with devx. Create a project at [chromatic.com](https://www.chromatic.com/start), add its token as the `CHROMATIC_PROJECT_TOKEN` repository secret, and add Chromatic's documented workflow as `.github/workflows/chromatic.yml`:
+
+```yaml
+name: 'Chromatic'
+
+on: push
+
+jobs:
+  chromatic:
+    name: Run Chromatic
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm ci
+      - name: Run Chromatic
+        uses: chromaui/action@latest
+        with:
+          projectToken: ${{ secrets.CHROMATIC_PROJECT_TOKEN }}
+```
+
+Chromatic runs your `build-storybook` script with `--output-dir <temp dir>` appended, so that script must pass extra arguments through to `storybook build`. In an npm-workspaces layout, end it with `--`: `"build-storybook": "npm run build-storybook -w site --"`. Run it by hand with `npx chromatic --project-token <token>`.
+
 ## Test runner
 
-A small wrapper around Node's built-in `node:test` runner — no Jest or Vitest.
+A small wrapper around Node's built-in `node:test` runner for unit tests — no Jest or Vitest.
 
 **`test.config.js`:**
 
@@ -252,9 +293,9 @@ Start with [AGENTS.md](AGENTS.md): a map of the repo, the commands, and the rule
 
 ```bash
 npm ci
-npm run verify       # rules, tests, typecheck, site build, Storybook build
+npm run verify       # rules, unit tests, typecheck, site build, Storybook build + pre-render check
 npm run deps:check   # list available updates (npm-check-updates)
 npm run deps:update  # upgrade, verify, and write the changelog-ready commit message
 ```
 
-Dependency updates follow [docs/dependency-updates.md](docs/dependency-updates.md).
+Dependency updates run daily in CI and follow [docs/dependency-updates.md](docs/dependency-updates.md). Chromatic runs on every push.
