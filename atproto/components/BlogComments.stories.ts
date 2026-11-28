@@ -1,5 +1,4 @@
 import preview from '../../astro/.storybook/preview';
-import type { AstroComponentFactory } from '@storybook-astro/renderer/types';
 import {
   welcomePostCommentTree,
   welcomePostUri,
@@ -8,7 +7,7 @@ import BlogComments from './BlogComments.astro';
 
 const meta = preview.meta({
   title: 'ATProto/BlogComments',
-  component: BlogComments as unknown as AstroComponentFactory,
+  component: BlogComments,
 });
 
 export const WithMockComments = meta.story({

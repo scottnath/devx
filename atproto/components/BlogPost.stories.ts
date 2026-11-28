@@ -1,10 +1,9 @@
 import preview from '../../astro/.storybook/preview';
-import type { AstroComponentFactory } from '@storybook-astro/renderer/types';
 import BlogPost from './BlogPost.astro';
 
 const meta = preview.meta({
   title: 'ATProto/BlogPost',
-  component: BlogPost as unknown as AstroComponentFactory,
+  component: BlogPost,
 });
 
 export const ArticleOnly = meta.story({

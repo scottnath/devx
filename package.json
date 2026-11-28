@@ -13,7 +13,7 @@
     "storybook": "npm run storybook -w devx-site",
     "typecheck": "npm run typecheck -w devx-site",
     "build": "npm run build -w devx-site",
-    "build-storybook": "npm run build-storybook -w devx-site",
+    "build-storybook": "npm run build-storybook -w devx-site && node scripts/check-storybook-static.mjs",
     "test": "node --import tsx test.config.js --coverage",
     "verify": "npm run extract:rules && npm test && npm run typecheck && npm run build && npm run build-storybook",
     "deps:check": "ncu",
