@@ -1,6 +1,6 @@
 # atproto/
 
-AT Protocol library for devx Astro sites. Publishes blog markdown to a PDS as [standard.site](https://standard.site/) documents, announces posts on Bluesky, and fetches engagement (comments, likes, reposts, quotes) for display at build time.
+AT Protocol library for devx Astro sites. Publishes blog markdown or built HTML pages to a PDS as [standard.site](https://standard.site/) documents, announces posts on Bluesky, and fetches engagement (comments, likes, reposts, quotes) for display at build time.
 
 - **Consumer guide:** [docs/atproto.md](../docs/atproto.md) — setup, config, CI.
 - **Why it is built this way:** [docs/history/atproto.md](../docs/history/atproto.md).
@@ -15,7 +15,7 @@ Exported as `@scottnath/devx/atproto` from [`index.ts`](index.ts). **Anything no
 | `fetchComments`, `countComments` | `comments.ts` | Reply thread under a post's Bluesky announcement, as a tree |
 | `fetchLikes`, `fetchRepostedBy`, `fetchQuotes`, `fetchPostEngagement`, `actorFromProfile` | `reactions.ts` | Engagement lists for a post URI |
 | `generateDocumentLinkTag` | `verification.ts` | `<link rel="site.standard.document">` tag for a post's `<head>` |
-| Types: `AtprotoSyncConfig`, `Comment`, `PostEngagement`, `PostLike`, `PostQuote`, `PostRepost`, `BlueskyActor`, `FetchCommentsOptions`, `FetchReactionsOptions` | `types.ts` | |
+| Types: `AtprotoSyncConfig`, `AtprotoHtmlSource`, `Comment`, `PostEngagement`, `PostLike`, `PostQuote`, `PostRepost`, `BlueskyActor`, `FetchCommentsOptions`, `FetchReactionsOptions` | `types.ts` | |
 
 The sync itself is reached through the CLI ([cli/README.md](../cli/README.md)), not this entry point. Components are in [components/](components/README.md).
 
@@ -24,6 +24,10 @@ The sync itself is reached through the CLI ([cli/README.md](../cli/README.md)), 
 | File | Responsibility |
 |------|----------------|
 | `sync.ts` | `syncToAtproto` — the whole publish run. Start here |
+| `sync-html.ts` | `syncHtmlToAtproto` — the run when `config.html` is set: built pages → documents, link tags written into the build |
+| `html.ts` | Read a built page (head metadata, content text, og:image file); list pages; write the link tag |
+| `cid.ts` | `blobCid` — the CID a PDS gives an uploaded blob, so unchanged cover images are not re-uploaded |
+| `session.ts` | `openSession` — credential checks and login, shared by both runs |
 | `client.ts` | `AtprotoClient` — login, publication and document record CRUD on the PDS |
 | `publication.ts` | Build, find, create and update the `site.standard.publication` record (icon blob, theme, labels) |
 | `posts.ts` | Load blog files from `contentDir`; slug → rkey; content hash |
@@ -50,6 +54,18 @@ The sync itself is reached through the CLI ([cli/README.md](../cli/README.md)), 
 5. Write the state file.
 
 A failure on one post is recorded as an `error` result and the run continues; the CLI exits 1 if any post errored.
+
+### With an html source
+
+When `config.html` is set, `syncToAtproto` hands off to `syncHtmlToAtproto` in `sync-html.ts`. It runs **after the site build**:
+
+1. List `include` minus `exclude` in `html.dir`; read each page's `<head>` and content element (`html.ts`; text as a reader hears it — hidden elements and `contentExclude` dropped, `role="img"` read as its label). Pages without a title, `article:published_time`, or content element are `skipped`.
+2. Log in, ensure the publication, write `<html.dir>/.well-known/site.standard.publication`.
+3. List this publication's documents and match them to pages by `path`. For each page, build the record; the `og:image` file is uploaded as `coverImage` unless the stored blob already has the same CID (`cid.ts`). Create, update, or leave the record alone depending on whether any field changed.
+4. Write `<link rel="site.standard.document">` into each built page.
+5. With `--delete`, remove this publication's documents whose path has no page.
+
+No state, syndication, or frontmatter files are read or written, and no Bluesky announcements are made.
 
 ## Working in here
 

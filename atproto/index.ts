@@ -1,5 +1,6 @@
 /** Public API for devx Astro sites. Everything else is internal. */
 export type {
+  AtprotoHtmlSource,
   AtprotoSyncConfig,
   BlueskyActor,
   Comment,

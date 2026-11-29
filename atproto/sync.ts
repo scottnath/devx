@@ -1,11 +1,12 @@
 import 'dotenv/config';
 import { resolve } from 'node:path';
 import type { ComAtprotoRepoStrongRef } from '@atproto/api';
-import { AtprotoClient } from './client.js';
 import { createBlueskyTeaser, resolveThumbPath, skeetText } from './crosspost.js';
 import { updatePostFrontmatter } from './frontmatter.js';
 import { loadBlogPosts, slugToRkey } from './posts.js';
+import { openSession } from './session.js';
 import { readState, writeState } from './state.js';
+import { syncHtmlToAtproto } from './sync-html.js';
 import {
   isSyndicated,
   readSyndication,
@@ -52,6 +53,9 @@ function resolveRkey(post: BlogPost, stateRkey?: string): string {
 }
 
 /**
+ * Publish to the PDS. With `config.html`, built pages are the source (see
+ * {@link syncHtmlToAtproto}); otherwise Workflow A below.
+ *
  * Workflow A: publish local markdown posts to the PDS as `site.standard.document`
  * records, optionally announcing each on Bluesky for comments, and write state
  * and frontmatter back. Honors dry-run, force, single-post, and delete modes.
@@ -61,6 +65,14 @@ export async function syncToAtproto(
   config: AtprotoSyncConfig,
   args: SyncArgs,
 ): Promise<SyncResult[]> {
+  if (config.html) {
+    if (config.contentDir) throw new Error('Set either contentDir or html in atproto config, not both');
+    return syncHtmlToAtproto(config, config.html, args);
+  }
+  if (!config.contentDir || !config.postPathPrefix) {
+    throw new Error('atproto config needs contentDir and postPathPrefix (or html)');
+  }
+  const postPathPrefix = config.postPathPrefix;
   const cwd = process.cwd();
   const siteUrl = config.siteUrl.replace(/\/$/, '');
   const contentDir = resolve(cwd, config.contentDir);
@@ -69,28 +81,7 @@ export async function syncToAtproto(
   const wellKnownDir = resolve(cwd, config.wellKnownDir ?? 'public/.well-known');
   const crossPostEnabled = process.env.BLUESKY_CROSSPOST !== '0';
 
-  const appPassword = process.env.ATPROTO_APP_PASSWORD;
-  const identifier = config.identifier ?? process.env.ATP_IDENTIFIER ?? process.env.ATPROTO_IDENTIFIER;
-
-  if (!args.dryRun) {
-    if (!appPassword) {
-      throw new Error('Missing ATPROTO_APP_PASSWORD (create at https://bsky.app/settings/app-passwords)');
-    }
-    if (!identifier) {
-      throw new Error('Missing identifier: set ATP_IDENTIFIER env or atproto.config.ts identifier');
-    }
-  } else if (!identifier) {
-    console.warn('DRY RUN: set ATP_IDENTIFIER to preview login target');
-  }
-
-  let client: AtprotoClient | null = null;
-  if (identifier && appPassword && !args.dryRun) {
-    console.log(`Logging in as ${identifier}…`);
-    client = await AtprotoClient.login(identifier, appPassword);
-    console.log(`  DID: ${client.did}`);
-  } else if (args.dryRun) {
-    console.log(`Would log in as ${identifier ?? '(set ATP_IDENTIFIER)'}`);
-  }
+  const client = await openSession(config, args);
 
   const results: SyncResult[] = [];
   const state = readState(statePath);
@@ -118,7 +109,7 @@ export async function syncToAtproto(
     console.log(`Would write ${wellKnownDir}/site.standard.publication`);
   }
 
-  let posts = await loadBlogPosts(contentDir, config.postPathPrefix, siteUrl);
+  let posts = await loadBlogPosts(contentDir, postPathPrefix, siteUrl);
   console.log(`Found ${posts.length} posts in ${config.contentDir}`);
 
   if (args.postSlug) {

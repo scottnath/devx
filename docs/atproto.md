@@ -53,13 +53,13 @@ flowchart LR
 
 | Artifact | Purpose |
 |----------|---------|
-| `snath-devx atproto sync` | CLI — publish, dry-run, force, single-post, delete |
+| `snath-devx atproto sync` | CLI — publish markdown posts or built pages; dry-run, force, single-post, delete |
 | `@scottnath/devx/atproto` | `fetchComments`, `countComments`, `fetchLikes`, `fetchRepostedBy`, `fetchQuotes`, `fetchPostEngagement`, `generateDocumentLinkTag`, types |
 | `@scottnath/devx/atproto/components/*` | Shared Astro components: `BlogPost`, `BlogComments`, `BlueskyLikes`, `BlueskyReposts`, `BlueskyQuotes`, `BlueskyUser` |
 
 **Dependency:** `@atproto/api` only (via devx). No third-party Astro ATProto packages.
 
-**State files:** `atproto-state.json`, `atproto-syndication.json` (gitignored locally; CI may commit them). Sync writes `atprotoUri`, `atprotoRkey`, and `bskyPostUri` to post frontmatter.
+**State files (markdown source):** `atproto-state.json`, `atproto-syndication.json` (gitignored locally; CI may commit them). The html source keeps none. Sync writes `atprotoUri`, `atprotoRkey`, and `bskyPostUri` to post frontmatter.
 
 ---
 
@@ -203,6 +203,43 @@ import BlueskyLikes from '@scottnath/devx/atproto/components/BlueskyLikes.astro'
 ```
 
 ### Document verification tag
+
+---
+
+## Publishing built pages (html source)
+
+For pages that are not markdown posts (pages built from data, docs, landing pages), set `html` in `atproto.config.ts` instead of `contentDir` and run the sync **after the site build, before deploy**. The built page is the document: its metadata and text go into the record, and the sync writes the page's `<link rel="site.standard.document">` tag into the built file. Example: [atproto.config.html.example.ts](atproto-examples/atproto.config.html.example.ts).
+
+```ts
+html: {
+  dir: 'dist',
+  include: ['guides/*/index.html'],  // globs relative to dir
+  exclude: ['guides/legacy/**'],     // optional
+  contentSelector: 'main',           // optional, default 'main'
+  contentExclude: ['nav'],           // optional: selectors left out of textContent
+},
+```
+
+Each page needs these in its `<head>`:
+
+| Record field | Read from | |
+|--------------|-----------|---|
+| `title` | `og:title`, else `<title>` | required |
+| `publishedAt` | `<meta property="article:published_time">` | required; pages without it are skipped |
+| `description` | `<meta name="description">`, else `og:description` | |
+| `coverImage` | `og:image` — a URL on `siteUrl` (or root-relative) whose file exists in `dir`; png, jpeg, webp, gif or avif, ≤1 MB | |
+| `updatedAt` | `<meta property="article:modified_time">` | |
+| `tags` | every `<meta property="article:tag">` | |
+| `path` | the file's URL path: `guides/setup/index.html` → `/guides/setup/` | |
+| `textContent` | text of `contentSelector`: scripts, styles, `hidden`/`aria-hidden` elements and `contentExclude` removed; `role="img"` elements read as their `aria-label` | |
+
+The record has no `content` body: the page itself is the content.
+
+**No state files.** Documents are matched to pages by `path` within your publication, and a record is written only when a field changed. Cover images are compared by CID with the stored blob, so an unchanged image is not uploaded again. `.well-known/site.standard.publication` is written into `dir` (override with `wellKnownDir`). Nothing needs committing back to the repo.
+
+**Not in this mode:** Bluesky announcements, frontmatter write-back, and the comment/engagement components (they need an announcement post).
+
+**CI:** add the sync between build and deploy — [atproto-publish-html.workflow.snippet.yml](atproto-examples/atproto-publish-html.workflow.snippet.yml).
 
 ---
 

@@ -55,10 +55,20 @@ export interface AtprotoSyncConfig {
   siteUrl: string;
   /** ATProto handle or DID. Falls back to the `ATP_IDENTIFIER` env var. */
   identifier?: string;
-  /** Directory of blog markdown/mdx files (relative to cwd). */
-  contentDir: string;
-  /** URL path prefix for posts, e.g. `/blog` → `/blog/my-post`. */
-  postPathPrefix: string;
+  /**
+   * Directory of blog markdown/mdx files (relative to cwd). Required unless
+   * `html` is set; the two sources are mutually exclusive.
+   */
+  contentDir?: string;
+  /** URL path prefix for posts, e.g. `/blog` → `/blog/my-post`. Markdown source only. */
+  postPathPrefix?: string;
+  /**
+   * Publish built HTML pages instead of markdown files. Run the sync after the
+   * site build: each page's title, description, og:image and text become the
+   * document, and its `<link rel="site.standard.document">` tag is written into
+   * the built file. See {@link AtprotoHtmlSource}.
+   */
+  html?: AtprotoHtmlSource;
   /** Publication record details. */
   publication: AtprotoPublicationConfig;
   /** Path to the sync state file (relative to cwd). */
@@ -69,6 +79,41 @@ export interface AtprotoSyncConfig {
   wellKnownDir?: string;
   /** Optional OG/thumbnail image for Bluesky crosspost embeds. */
   defaultOgPath?: string;
+}
+
+/**
+ * Built-site source for the sync (`config.html`). Each matching page becomes
+ * one `site.standard.document`, read from its `<head>` metadata:
+ *
+ * | Record field | Read from |
+ * |--------------|-----------|
+ * | `title` | `og:title`, else `<title>` |
+ * | `description` | `<meta name="description">`, else `og:description` |
+ * | `coverImage` | `og:image` — a same-site URL resolved to the file in `dir` and uploaded |
+ * | `publishedAt` | `article:published_time` (required; pages without it are skipped) |
+ * | `updatedAt` | `article:modified_time` |
+ * | `tags` | every `article:tag` |
+ * | `path` | the page's URL path (`locations/ohio/index.html` → `/locations/ohio/`) |
+ * | `textContent` | text of `contentSelector`, minus `contentExclude` and hidden elements; `role="img"` reads as its `aria-label` |
+ *
+ * Records are matched to pages by `path`, so no state file is kept. A record is
+ * written only when one of those fields changed; an unchanged cover image (same
+ * bytes, by CID) is not re-uploaded.
+ */
+export interface AtprotoHtmlSource {
+  /** Built site directory (relative to cwd), e.g. `dist`. */
+  dir: string;
+  /** Pages to publish: globs relative to `dir`, e.g. `['blog/*\/index.html']`. */
+  include: string[];
+  /** Globs (relative to `dir`) to leave out, e.g. duplicate alias pages. */
+  exclude?: string[];
+  /** CSS selector of the element whose text becomes `textContent`. Default `main`. */
+  contentSelector?: string;
+  /**
+   * CSS selectors inside the content element to leave out of `textContent`,
+   * e.g. page navigation or a visual summary repeated further down.
+   */
+  contentExclude?: string[];
 }
 
 /** Parsed CLI flags controlling a sync run. */
@@ -212,10 +257,22 @@ export interface DocumentInput {
   tags?: string[];
   /** Plain-text body. */
   textContent: string;
-  /** Markdown body. */
-  markdown: string;
+  /** Markdown body, written as `site.standard.content.markdown`. Omitted when absent. */
+  markdown?: string;
+  /** Uploaded cover image blob ref (`coverImage`). */
+  coverImage?: BlobRef;
+  /** ISO timestamp of the last change. Defaults to now on update. */
+  updatedAt?: string;
   /** Optional strong ref to the Bluesky announcement skeet. */
   bskyPostRef?: ComAtprotoRepoStrongRef.Main;
+}
+
+/** A blob reference as returned by `com.atproto.repo.uploadBlob` (JSON form). */
+export interface BlobRef {
+  $type: 'blob';
+  ref: { $link: string };
+  mimeType: string;
+  size: number;
 }
 
 /** A `site.standard.document` record as stored on the PDS. */
@@ -228,6 +285,8 @@ export interface StoredDocument {
   path?: string;
   /** Strong ref to the Bluesky announcement skeet, if present. */
   bskyPostRef?: ComAtprotoRepoStrongRef.Main;
+  /** The full stored record value (used to decide whether an update is needed). */
+  value: Record<string, unknown>;
 }
 
 /** Result of creating a document: its AT-URI and parsed rkey. */

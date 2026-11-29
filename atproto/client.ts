@@ -2,6 +2,7 @@ import { AtpAgent } from '@atproto/api';
 import { getPdsEndpoint, isValidDidDoc } from '@atproto/common-web';
 import { ensurePublication, isPresent, listPublications } from './publication.js';
 import type {
+  BlobRef,
   CreatedDocument,
   DocumentInput,
   PublicationInput,
@@ -57,23 +58,38 @@ export class AtprotoClient {
     return listPublications(this.getAgent(), this.did);
   }
 
-  /** List all `site.standard.document` records in the repo. */
+  /** List all `site.standard.document` records in the repo, following pagination. */
   async listDocuments(): Promise<StoredDocument[]> {
     const agent = this.getAgent();
-    const res = await agent.com.atproto.repo.listRecords({
-      repo: this.did,
-      collection: 'site.standard.document',
-      limit: 100,
-    });
-    return res.data.records.map((r) => {
-      const value = r.value as Pick<StoredDocument, 'path' | 'bskyPostRef'>;
-      return {
-        uri: r.uri,
-        rkey: r.uri.split('/').pop()!,
-        path: value.path,
-        bskyPostRef: value.bskyPostRef,
-      };
-    });
+    const docs: StoredDocument[] = [];
+    let cursor: string | undefined;
+    do {
+      const res = await agent.com.atproto.repo.listRecords({
+        repo: this.did,
+        collection: 'site.standard.document',
+        limit: 100,
+        cursor,
+      });
+      for (const r of res.data.records) {
+        const value = r.value as Record<string, unknown> &
+          Pick<StoredDocument, 'path' | 'bskyPostRef'>;
+        docs.push({
+          uri: r.uri,
+          rkey: r.uri.split('/').pop()!,
+          path: value.path,
+          bskyPostRef: value.bskyPostRef,
+          value,
+        });
+      }
+      cursor = res.data.records.length > 0 ? res.data.cursor : undefined;
+    } while (cursor);
+    return docs;
+  }
+
+  /** Upload a local file as a blob and return its blob ref. */
+  async uploadBlob(bytes: Uint8Array, mimeType: string): Promise<BlobRef> {
+    const res = await this.getAgent().uploadBlob(bytes, { encoding: mimeType });
+    return toBlobJson(res.data.blob);
   }
 
   /** Create or overwrite a document at the given rkey. Returns its AT-URI. */
@@ -82,7 +98,7 @@ export class AtprotoClient {
       repo: this.did,
       collection: 'site.standard.document',
       rkey,
-      record: documentRecord(input, { updatedAt: new Date().toISOString() }),
+      record: documentRecord(input, { updatedAt: input.updatedAt ?? new Date().toISOString() }),
     });
     return res.data.uri;
   }
@@ -109,7 +125,7 @@ export class AtprotoClient {
 }
 
 /** Build a `site.standard.document` record, stripping undefined fields. */
-function documentRecord(
+export function documentRecord(
   input: DocumentInput,
   extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
@@ -122,15 +138,35 @@ function documentRecord(
     textContent: input.textContent,
     description: input.description,
     tags: input.tags,
-    content: {
-      $type: 'site.standard.content.markdown',
-      text: input.markdown,
-      version: '1.0',
-    },
+    content:
+      input.markdown === undefined
+        ? undefined
+        : {
+            $type: 'site.standard.content.markdown',
+            text: input.markdown,
+            version: '1.0',
+          },
+    coverImage: input.coverImage,
+    updatedAt: input.updatedAt,
     bskyPostRef: input.bskyPostRef,
     ...extra,
   };
   return Object.fromEntries(Object.entries(record).filter(([, v]) => isPresent(v)));
+}
+
+/**
+ * Normalize an uploaded blob (a `BlobRef` class instance or its JSON form) to
+ * plain JSON, so its CID can be compared with a locally computed one.
+ */
+export function toBlobJson(blob: unknown): BlobRef {
+  const b = blob as { ref: unknown; mimeType: string; size: number; toJSON?: () => unknown };
+  const ref = b.ref as { $link?: string; toString(): string };
+  return {
+    $type: 'blob',
+    ref: { $link: typeof ref === 'object' && ref && '$link' in ref && ref.$link ? ref.$link : String(ref) },
+    mimeType: b.mimeType,
+    size: b.size,
+  };
 }
 
 /** Resolve a handle to its DID via the public API. */

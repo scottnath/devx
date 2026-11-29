@@ -1,0 +1,23 @@
+# Html source: merge into the deploy job, after the build and before deploy.
+#
+# Secrets (repo settings):
+#   ATPROTO_APP_PASSWORD — app password from bsky.app/settings/app-passwords
+#   ATP_IDENTIFIER       — handle or DID (optional if atproto.config.ts sets it)
+#
+# The sync writes link tags and .well-known/site.standard.publication into the
+# build output, so nothing is committed back. The step is skipped until the
+# secret exists.
+
+    env:
+      ATPROTO_APP_PASSWORD: ${{ secrets.ATPROTO_APP_PASSWORD }}
+      ATP_IDENTIFIER: ${{ secrets.ATP_IDENTIFIER }}
+    steps:
+      # … checkout, setup-node, npm ci …
+
+      - run: npm run build
+
+      - name: Publish pages to ATProto
+        if: ${{ env.ATPROTO_APP_PASSWORD != '' }}
+        run: npx snath-devx atproto sync
+
+      # … deploy dist/ …

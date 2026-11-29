@@ -156,7 +156,7 @@ function recordsEqual(a: Record<string, unknown>, b: Record<string, unknown>): b
 }
 
 /** Deterministic JSON with keys sorted at every depth, for stable comparison. */
-function stableStringify(value: unknown): string {
+export function stableStringify(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
   if (value && typeof value === 'object') {
     const entries = Object.entries(value as Record<string, unknown>)

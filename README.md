@@ -253,6 +253,8 @@ npx snath-devx atproto sync
 npx snath-devx atproto sync --dry-run
 ```
 
+**Built pages instead of markdown:** set `html` (built directory, page globs, content selector) in `atproto.config.ts` and run the sync after the build. Each page's title, description, og:image and text become the document, and its link tag is written into the build. See [Publishing built pages](docs/atproto.md#publishing-built-pages-html-source).
+
 **Consumer `package.json` script:**
 
 ```json
