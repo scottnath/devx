@@ -61,7 +61,9 @@ jobs:
       - name: Check for updates
         id: check
         run: |
-          npx ncu --jsonUpgraded > "$RUNNER_TEMP/upgrades.json"
+          # Name npm-check-updates explicitly: a bare "npx ncu" installs an
+          # unrelated deprecated package in repos that do not depend on it.
+          npx --yes -p npm-check-updates@23 ncu --jsonUpgraded > "$RUNNER_TEMP/upgrades.json"
           cat "$RUNNER_TEMP/upgrades.json"
           if [ "$(jq 'length' "$RUNNER_TEMP/upgrades.json")" -eq 0 ]; then
             echo "Direct dependencies are up to date."
@@ -76,7 +78,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ github.token }}
         run: |
           set -o pipefail
-          npx ncu --doctor --doctorTest "$VERIFY" --peer -u 2>&1 | tee "$RUNNER_TEMP/deps-update.log"
+          npx --yes -p npm-check-updates@23 ncu --doctor --doctorTest "$VERIFY" --peer -u 2>&1 | tee "$RUNNER_TEMP/deps-update.log"
           npm update
           # shellcheck disable=SC2086 # VERIFY is a command line, word-splitting intended
           $VERIFY
