@@ -78,6 +78,7 @@ jobs:
             git log -1 --format=%b
             if [ -n "$broken" ]; then
               echo
+              # shellcheck disable=SC2016 # literal Markdown backticks, not a command
               echo '**Left out — failed `npm run verify`:**'
               echo "$broken"
             fi
