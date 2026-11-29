@@ -73,7 +73,7 @@ jobs:
 
           broken=$(sed -E 's/\x1b\[[0-9;]*m//g' "$RUNNER_TEMP/deps-update.log" | grep -E '^\s*✗ ' | sed -E 's/^\s*✗ /- /' || true)
           {
-            echo "Automated by the daily [Dependency update]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deps-update.yml) workflow.
+            echo "Automated by the daily [Dependency update]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deps-update.yml) workflow."
             echo
             git log -1 --format=%b
             if [ -n "$broken" ]; then
