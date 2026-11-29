@@ -18,7 +18,8 @@ Run from the repo root:
 | `npm run build` | `astro build` → `astro/dist` |
 | `npm run typecheck` | `astro check` |
 | `npm run storybook` | Storybook dev server on :6006 |
-| `npm run build-storybook` | Static Storybook → `astro/storybook-static` |
+| `npm run build-storybook` | Static Storybook → `astro/storybook-static` (Chromatic passes `--output-dir` through) |
+| `npm run check:storybook` | Check every story pre-rendered |
 
 ## Files
 
@@ -28,12 +29,12 @@ Run from the repo root:
 | `src/pages/index.astro` | The whole site: root README → HTML |
 | `src/layouts/Layout.astro` | Page shell and global styles |
 | `src/components/Welcome.astro`, `Welcome.stories.ts` | Sample component and story, in the form consumers should copy |
-| `.storybook/main.ts` | Story globs, plus a Vite plugin that redirects the renderer import in `storybook/astro-renderer.ts` — see [storybook/README.md](../storybook/README.md) |
+| `.storybook/main.ts` | Story globs and the framework |
 | `.storybook/preview.ts` | Uses `@scottnath/devx/storybook/preview` through the package's own `exports`, exactly as a consumer would |
 | `tsconfig.json` | Extends `astro/tsconfigs/strict` |
 
 ## Why it matters for dependency updates
 
-`typecheck`, `build` and `build-storybook` here are three of the five checks in `npm run verify`. They are the only automated proof that a new Astro or Storybook version still works with the shared config, so keep this site building against whatever `package.json` pins.
+`typecheck`, `build`, `build-storybook` and `check:storybook` here are four of the six checks in `npm run verify`, and Chromatic builds this Storybook on every push. They are the only automated proof that a new Astro or Storybook version still works with the shared config, so keep this site building against whatever `package.json` pins.
 
 Because the page content is the root README, editing the README changes the deployed site.

@@ -5,7 +5,22 @@
 1. **Nothing is committed until every check passes** on the new versions.
 2. **The changelog names every dependency that moved**, with its old and new version.
 
-## Run it
+## Daily, automatically
+
+[`.github/workflows/deps-update.yml`](../.github/workflows/deps-update.yml) runs this process every day at 09:17 UTC:
+
+1. `ncu --jsonUpgraded` — if no direct dependency has an update, stop. Lockfile-only (transitive) refreshes do not get their own pull request: consumers resolve their own lockfiles, so they change nothing downstream.
+2. `npm run deps:update` — upgrade, verify every upgrade, write the commit message.
+3. Commit to the `deps/update` branch (force-pushed each day, so there is only ever one open dependency PR) and open the pull request, or refresh its description.
+4. Start CI (`npm run verify`) and Chromatic (visual snapshots + play functions) on the branch.
+
+The PR description repeats the dependency list and names any upgrade that doctor left out because it failed verify. If every available upgrade fails, no PR is opened and the run fails, so a red scheduled run means "look at the log".
+
+What you do: review, accept any visual changes in Chromatic, and merge **without squashing**. Change the emoji to 💥 first if consumers need to act (see [Choosing the release type](#choosing-the-release-type)).
+
+Run it now from the Actions tab (Dependency update → Run workflow), or locally as below.
+
+## Run it locally
 
 ```bash
 npm ci
@@ -27,7 +42,7 @@ ncu --doctor -u && npm update && npm run verify && node scripts/deps-commit-mess
 3. **`npm run verify`** — checks the tree again with the refreshed lockfile.
 4. **`scripts/deps-commit-message.mjs`** — compares `package.json` with `HEAD`, writes the commit message to `.git/DEPS_COMMIT_MSG`, and prints it.
 
-`npm run verify` is rules extraction, unit tests, `astro check`, the site build, and the Storybook build.
+`npm run verify` is rules extraction, unit tests, `astro check`, the site build, the Storybook build, and a check that every story pre-rendered. Play functions and visual snapshots run in Chromatic, not in verify, because they need its service and a token; on a dependency PR they come from Chromatic's run on the branch.
 
 ## Configuration
 
@@ -89,7 +104,8 @@ Dependency lines are rendered under whichever section the commit lands in, so a 
 ## When something breaks
 
 - **Doctor reports a broken upgrade** — the rest are already applied. Either fix the code in the same commit if the fix is small and mechanical, or leave that package behind and handle it as its own change.
-- **`@storybook-astro/*` updates** — if Storybook fails to build, check the relative import in `storybook/astro-renderer.ts` and the redirect plugin in `astro/.storybook/main.ts` first.
+- **`@storybook-astro/*` or `storybook` updates** — if the pre-render check fails, see [storybook/README.md](../storybook/README.md#static-build). If Chromatic reports a play-function failure, run `npm run storybook` and open the story's Interactions panel to see which assertion broke.
+- **Chromatic shows changes or errors on a dependency PR** — decide whether a visual change is intended (accept it) or a regression (leave that package out and handle it as its own change). A play-function error is always a regression.
 - **`gitmojis` updates** — `extract:rules` may rewrite the docs. Commit the regenerated files with the update.
 - Do not install with `--force` or `--legacy-peer-deps`: consumers would inherit the broken resolution.
 

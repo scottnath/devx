@@ -6,6 +6,11 @@ Maintenance scripts for this repo. Plain Node ES modules with no dependencies be
 |--------|-----------|---------|
 | `extract-release-rules.mjs` | `npm run extract:rules` | Generates `docs/gitmoji-rules.md` and `docs/how-to-write-a-commit.md` from [`release-rules.mjs`](../release-rules.mjs) |
 | `deps-commit-message.mjs` | last step of `npm run deps:update` | Writes the dependency-update commit message that feeds the changelog |
+| `check-storybook-static.mjs` | `npm run check:storybook` (part of `verify`) | Fails when any story in the static Storybook has no pre-rendered HTML |
+
+## check-storybook-static.mjs
+
+`storybook build` exits 0 even when `@storybook-astro` pre-renders nothing; the stories then fail only when opened, which is what Chromatic would snapshot. This script compares `astro/storybook-static/index.json` with `astro-prerendered-stories.json` and lists every story missing HTML. Pass another directory as the first argument to check a different build.
 
 ## extract-release-rules.mjs
 

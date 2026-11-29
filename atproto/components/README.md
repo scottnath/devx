@@ -27,10 +27,13 @@ Every component also accepts `class`.
 Each component has a `*.stories.ts` beside it, using fixtures from [`test/helpers/bsky-users/`](../../test/README.md). They are loaded by the reference site's Storybook ([astro/.storybook/main.ts](../../astro/.storybook/main.ts)):
 
 ```bash
-npm run storybook        # dev server on :6006
-npm run build-storybook  # what CI checks
+npm run storybook        # dev server on :6006; the Interactions panel shows play-function steps
+npm run build-storybook  # static build
+npm run check:storybook  # check that every story pre-rendered
 ```
 
-A new component needs a story; `build-storybook` is the only automated check that these `.astro` files compile.
+Every story has a `play` function asserting what it renders: headings and counts, links and their `href`s, empty-state text. Use `expect` from `storybook/test` and query by role or text, as a reader would. Play functions run in the Interactions panel while you work and in Chromatic on every push; together with Chromatic's snapshots they catch a dependency update that changes the rendered HTML.
+
+A new component needs at least one story with data and one empty state, each with a `play` function. Write `component: MyComponent` with no type cast (see [storybook/README.md](../../storybook/README.md#static-build)).
 
 Prop changes are public API: adding an optional prop is ✨, renaming or removing one is 💥.
