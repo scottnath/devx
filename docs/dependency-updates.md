@@ -20,6 +20,48 @@ What you do: review, accept any visual changes in Chromatic, and merge **without
 
 Run it now from the Actions tab (Dependency update → Run workflow), or locally as below.
 
+## Share it with a consumer repo
+
+The process above is published as a reusable workflow, so a consumer repo copies **no logic** — only a schedule and one `uses:` line. Each consumer needs two things:
+
+1. A `verify` script in `package.json` that runs its full check (this is the one per-repo convention the shared workflow depends on). For an Astro + Storybook site that is typically:
+
+   ```json
+   "verify": "npm run typecheck && npm run build && npm run build-storybook"
+   ```
+
+2. A caller workflow at `.github/workflows/deps-update.yml`:
+
+   ```yaml
+   name: Dependency update
+   on:
+     schedule:
+       - cron: '17 9 * * *'
+     workflow_dispatch:
+   concurrency:
+     group: deps-update
+     cancel-in-progress: false
+   jobs:
+     update:
+       permissions:
+         contents: write
+         pull-requests: write
+         packages: read
+         actions: write
+       uses: scottnath/devx/.github/workflows/deps-update.reusable.yml@main
+       with:
+         downstream-workflows: 'ci.yml'
+   ```
+
+Notes:
+
+- **Auth** — the shared workflow installs with the caller's own `GITHUB_TOKEN` and `packages: read`, which is enough to pull `@scottnath/devx` from GitHub Packages. No extra secret.
+- **`downstream-workflows`** — space-separated workflow filenames to start on the `deps/update` branch, because a push made with `GITHUB_TOKEN` does not trigger other workflows. Each listed workflow must have a `workflow_dispatch` trigger. Leave empty to start none.
+- **`verify-command`** input — defaults to `npm run verify`; override only if a repo names its check differently.
+- Because the daily job upgrades every direct dependency, `@scottnath/devx` itself is bumped to latest automatically — a consumer stays current with devx without anyone editing its `package.json`.
+
+devx's own [`deps-update.yml`](../.github/workflows/deps-update.yml) is itself a caller of the reusable workflow (`uses: ./.github/workflows/deps-update.reusable.yml`), so the meta-package and its consumers run identical code.
+
 ## Run it locally
 
 ```bash
