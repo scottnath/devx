@@ -16,8 +16,8 @@ snath-devx atproto sync [options]
 | Flag | Effect |
 |------|--------|
 | `--dry-run` | Print what would happen. No login, no writes |
-| `--force` | Re-publish every post, ignoring content hashes (also replaces the publication icon) |
-| `--post <slug>` | Sync one post |
+| `--force` | Re-publish every post, ignoring content hashes or record comparison (also re-uploads the publication icon and cover images) |
+| `--post <slug>` | Sync one post (html source: one page, by URL path such as `locations/ohio`) |
 | `--delete` | Delete remote documents that have no local post |
 | `-c, --config <path>` | Config file (default `atproto.config.ts`, resolved from the working directory) |
 
