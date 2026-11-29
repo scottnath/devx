@@ -64,5 +64,6 @@ Node 26 is required (`.nvmrc`). Install with `npm ci`.
 - `npm run typecheck` only covers `astro/`. Nothing typechecks `atproto/`, `cli/`, or `test/` — tests execute them, but type errors there go unreported.
 - `typescript` is held at 6.x: `@astrojs/check` and `@storybook-astro/framework` do not accept TypeScript 7 as a peer yet. `peer: true` in `.ncurc.json` skips it automatically.
 - The root `build-storybook` script ends with `--` so Chromatic's `--output-dir` reaches `storybook build`. Do not chain other commands onto it; they would receive the arguments instead.
+- Workflow files are only checked in CI, by the `actionlint` job (with shellcheck). A shell error in a `run:` step otherwise surfaces only when that step runs on GitHub. Run `actionlint` locally after editing `.github/workflows/`.
 - `npm-check-updates` is the only `devDependency`. Keep it there: anything in `dependencies` is installed in every consumer repo.
 - The `cli/index.ts` shebang needs `tsx`; inside this repo use `npm run sync:atproto` rather than the `snath-devx` bin.

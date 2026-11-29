@@ -2,7 +2,7 @@
 
 | Workflow | Trigger | Does |
 |----------|---------|------|
-| `ci.yml` | Pull requests; manual | `npm ci` → `npm run verify` (rules, unit tests, typecheck, site build, Storybook build, pre-render check). Also fails if generated docs are out of date |
+| `ci.yml` | Pull requests; manual | **verify**: `npm ci` → `npm run verify` (rules, unit tests, typecheck, site build, Storybook build, pre-render check); also fails if generated docs are out of date. **actionlint**: lints every workflow file, including shellcheck on each `run:` script |
 | `chromatic.yml` | Every push; manual | Chromatic's documented setup: `npm ci` → `chromaui/action`, which builds Storybook, snapshots every story and runs its play function |
 | `release.yml` | Push to `main`; manual | `npm ci` → `npm run verify` → `npx semantic-release`: version from gitmoji commits, GitHub Release, publish `@scottnath/devx` to GitHub Packages |
 | `deploy-pages.yml` | Push to `main` touching `astro/**`, `README.md`, `package.json`, `package-lock.json`; manual | Build the reference site and deploy to GitHub Pages |
@@ -26,6 +26,12 @@ Everything else uses the built-in `GITHUB_TOKEN`: `packages: write` to publish, 
 ## Why the dependency job starts CI and Chromatic itself
 
 Pushes and pull requests made with `GITHUB_TOKEN` do not trigger other workflows, so the `deps/update` pull request would otherwise have no checks. `workflow_dispatch` is the one event `GITHUB_TOKEN` may trigger, so the job runs `gh workflow run` for `ci.yml` and `chromatic.yml` on `deps/update`. The runs report on the branch's head commit and show on the pull request.
+
+## actionlint
+
+The `actionlint` job in `ci.yml` checks workflow syntax, expressions, action inputs, and the shell in every `run:` step (via shellcheck). It is pinned to a version in `ci.yml`; ncu does not update it, so bump both version strings there by hand.
+
+To run it locally before pushing a workflow change, install [actionlint](https://github.com/rhysd/actionlint) and shellcheck, then run `actionlint` from the repo root. When a shellcheck finding is intended, silence that one line with a `# shellcheck disable=SCxxxx # reason` comment above it.
 
 ## Notes
 
