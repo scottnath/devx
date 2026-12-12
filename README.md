@@ -64,7 +64,7 @@ Release notes group commits into Breaking Changes, New Features, Bug Fixes, Crit
     "build-storybook": "npm run build-storybook -w site --"
   },
   "devDependencies": {
-    "@scottnath/devx": "^2.0.0",
+    "@scottnath/devx": "^3.0.0",
     "typescript": "^6.0.3"
   },
   "engines": { "node": ">=26.0.0" }

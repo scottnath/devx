@@ -59,5 +59,6 @@ semantic-release reads each commit on `main`. A squash merge replaces the ⬆️
 | Package | Held at | Latest | Why |
 |---------|---------|--------|-----|
 | `typescript` | 6.0.3 | 7.0.2 | Peer ranges: `@astrojs/check` and `@storybook-astro/framework` require `^5.0.0 \|\| ^6.0.0` |
+| `semantic-release` | 25.0.9 | 26.0.2 | Peer range: `semantic-release-gitmoji` 1.6.9 (the release preset's core plugin) requires `<26` |
 
 Remove a row when the block clears.

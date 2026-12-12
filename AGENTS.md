@@ -61,6 +61,7 @@ Node 26 is required (`.nvmrc`). Install with `npm ci`.
 - Story timestamps come from fixed fixture dates shown as "Jun 26". On 1 January they gain a year ("Jun 26, 2026"), and Chromatic will flag that once.
 - `npm run typecheck` only covers `astro/`. Nothing typechecks `atproto/`, `cli/`, or `test/` — tests execute them, but type errors there go unreported.
 - `typescript` is held at 6.x: `@astrojs/check` and `@storybook-astro/framework` do not accept TypeScript 7 as a peer yet. Check peer ranges before bumping it.
+- `semantic-release` is held at 25.x: `semantic-release-gitmoji` requires `<26`.
 - The root `build-storybook` script ends with `--` so Chromatic's `--output-dir` reaches `storybook build`. Do not chain other commands onto it; they would receive the arguments instead.
 - Workflow files are only checked in CI, by the `actionlint` job (with shellcheck). A shell error in a `run:` step otherwise surfaces only when that step runs on GitHub. Run `actionlint` locally after editing `.github/workflows/`.
 - There are no `devDependencies`. Anything added to `dependencies` is installed in every consumer repo.
