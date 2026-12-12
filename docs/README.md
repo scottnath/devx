@@ -6,7 +6,7 @@ Guides shipped inside the published package (`docs` is in `package.json` `files`
 |-----|----------|----------|
 | [meta-package.md](meta-package.md) | Anyone new to the repo | What a meta-package is and how devx is laid out |
 | [release.md](release.md) | Maintainers | Release presets, rules, and the release-notes template |
-| [dependency-updates.md](dependency-updates.md) | Maintainers, agents | The dependency-update process and how bumps reach the changelog |
+| [dependency-updates.md](dependency-updates.md) | Maintainers, agents | Updating dependencies by hand and how bumps reach the changelog |
 | [how-to-write-a-commit.md](how-to-write-a-commit.md) | Agents, in devx and consumer repos | Commit format and the emoji table. **Generated** |
 | [gitmoji-rules.md](gitmoji-rules.md) | Reference | Emoji → release type. **Generated** |
 | [how-to-write-a-commit.template.md](how-to-write-a-commit.template.md) | Maintainers | Source for the generated commit guide |

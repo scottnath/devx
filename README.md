@@ -64,7 +64,7 @@ Release notes group commits into Breaking Changes, New Features, Bug Fixes, Crit
     "build-storybook": "npm run build-storybook -w site --"
   },
   "devDependencies": {
-    "@scottnath/devx": "^2.0.0",
+    "@scottnath/devx": "^3.0.0",
     "typescript": "^6.0.3"
   },
   "engines": { "node": ">=26.0.0" }
@@ -130,6 +130,20 @@ import { defineAstroPreview } from '@scottnath/devx/storybook/preview';
 export default defineAstroPreview({});
 ```
 
+**`astro.config.ts`** — required for `storybook build`. `@storybook-astro/framework` 2 pre-renders stories with `astro build`, and on Astro 7 its runtime must be bundled into the `prerender` environment or the build fails with `ERR_UNSUPPORTED_ESM_URL_SCHEME ... 'virtual:'`:
+
+```typescript
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  vite: {
+    environments: {
+      prerender: { resolve: { noExternal: ['@storybook-astro/framework'] } },
+    },
+  },
+});
+```
+
 Optional: pass Storybook preview options (merged with Astro defaults):
 
 ```typescript
@@ -162,7 +176,7 @@ export const Default = meta.story({
 });
 ```
 
-Import `expect` (and `fn`, `userEvent`, …) from `storybook/test`. In Storybook 10 that is built in; the old `@storybook/test` package is deprecated. Write `component: Welcome` with no type cast — a cast hides the component from Storybook's indexer and the story will not pre-render in the static build.
+Import `expect` (and `fn`, `userEvent`, …) from `storybook/test`. In Storybook 10 and 11 that is built in; the old `@storybook/test` package is deprecated. Write `component: Welcome` with no type cast — a cast hides the component from Storybook's indexer and the story will not pre-render in the static build.
 
 ## Interaction tests
 
@@ -296,8 +310,6 @@ Start with [AGENTS.md](AGENTS.md): a map of the repo, the commands, and the rule
 ```bash
 npm ci
 npm run verify       # rules, unit tests, typecheck, site build, Storybook build + pre-render check
-npm run deps:check   # list available updates (npm-check-updates)
-npm run deps:update  # upgrade, verify, and write the changelog-ready commit message
 ```
 
-Dependency updates run daily in CI and follow [docs/dependency-updates.md](docs/dependency-updates.md). Chromatic runs on every push.
+Dependency updates are made by hand and follow [docs/dependency-updates.md](docs/dependency-updates.md). Chromatic runs on every push.

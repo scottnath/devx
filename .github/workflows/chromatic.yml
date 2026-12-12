@@ -6,7 +6,6 @@ name: 'Chromatic'
 
 on:
   push:
-  # How the daily dependency update starts Chromatic on its branch (see deps-update.yml).
   workflow_dispatch:
 
 jobs:

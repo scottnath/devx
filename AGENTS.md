@@ -22,10 +22,10 @@ Background on the pattern: [docs/meta-package.md](docs/meta-package.md).
 | `cli/` | `snath-devx` command (currently `atproto sync`) | `bin: snath-devx` | [cli/README.md](cli/README.md) |
 | `storybook/` | `defineAstroPreview` helper for Storybook + Astro | `@scottnath/devx/storybook/preview` | [storybook/README.md](storybook/README.md) |
 | `test/helpers/` | `node:test` runner (published) + ATProto mocks and fixtures (internal) | `@scottnath/devx/test-runner` | [test/README.md](test/README.md) |
-| `scripts/` | Repo maintenance: gitmoji docs generator, dependency-update commit message, Storybook pre-render check | — | [scripts/README.md](scripts/README.md) |
+| `scripts/` | Repo maintenance: gitmoji docs generator, Storybook pre-render check | — | [scripts/README.md](scripts/README.md) |
 | `astro/` | Reference site + Storybook host (npm workspace `devx-site`, deployed to GitHub Pages, **not published**) | — | [astro/README.md](astro/README.md) |
 | `docs/` | Consumer-facing guides and design history | shipped in the package | [docs/README.md](docs/README.md) |
-| `.github/workflows/` | CI, Chromatic, release, Pages deploy, daily dependency update | — | [.github/workflows/README.md](.github/workflows/README.md) |
+| `.github/workflows/` | CI, Chromatic, release, Pages deploy | — | [.github/workflows/README.md](.github/workflows/README.md) |
 
 ## Commands
 
@@ -40,8 +40,6 @@ Node 26 is required (`.nvmrc`). Install with `npm ci`.
 | `npm run check:storybook` | Fail if any story in the static build has no pre-rendered HTML |
 | `npm run extract:rules` | Regenerate `docs/gitmoji-rules.md` and `docs/how-to-write-a-commit.md` |
 | `npm run verify` | **All of the above. Run before every commit.** |
-| `npm run deps:check` | `ncu` — list available updates, change nothing |
-| `npm run deps:update` | `ncu --doctor -u`, refresh the lockfile, verify, and write the changelog-ready commit message. Also runs daily in CI |
 | `npx chromatic --project-token <token>` | Build Storybook and run visual tests + play functions in Chromatic. `chromatic.yml` does this on every push |
 
 ## Rules
@@ -50,7 +48,7 @@ Node 26 is required (`.nvmrc`). Install with `npm ci`.
 2. **Gitmoji commits decide the release.** The first emoji in the subject picks the version bump: 💥 major, ✨/🆕 minor, the patch list in `release-rules.mjs` patch, anything else no release. See [docs/how-to-write-a-commit.md](docs/how-to-write-a-commit.md) and [docs/release.md](docs/release.md). Never use 🔖 by hand.
 3. **Merge without squashing.** semantic-release reads individual commit subjects and bodies on `main`. A squash merge collapses them, loses the release type of all but one, and drops the dependency list from the changelog. Use a merge commit or rebase merge.
 4. **Pin dependencies exactly** (`"astro": "7.4.10"`, no `^`). Consumers must all resolve the same versions.
-5. **Dependency updates go through `npm run deps:update`** (npm-check-updates, configured in `.ncurc.json`), never hand-edited: [docs/dependency-updates.md](docs/dependency-updates.md). It records every bump in the commit body, which the release-notes template turns into changelog entries.
+5. **Dependency updates are made by hand**, following [docs/dependency-updates.md](docs/dependency-updates.md): exact latest versions, `npm install`, `npm run verify`, and one `- name: from → to` line per bump in the commit body (that is how bumps reach the changelog). Fix breakages in the same change instead of holding a package back silently.
 6. **Tests live next to the code** (`atproto/sync.ts` ↔ `atproto/sync.test.ts`). New logic needs a test. No network in tests — use `test/helpers/atp-mock.ts`.
 7. **Every story has a play function** that asserts what it renders, using `expect` from `storybook/test` (not the deprecated `@storybook/test` package). Play functions run in the Storybook UI and in Chromatic; there is no local CLI runner. Stories pass data through props, never fetch. Write `component: MyComponent` with no type cast: a cast hides the component from Storybook's indexer and the story will not pre-render.
 8. **Do not hand-edit generated files:** `docs/gitmoji-rules.md`, `docs/how-to-write-a-commit.md` (edit `release-rules.mjs` or the `.template.md`, then `npm run extract:rules`), and `CHANGELOG.md` (written by semantic-release in CI, not committed).
@@ -62,8 +60,9 @@ Node 26 is required (`.nvmrc`). Install with `npm ci`.
 - The static Storybook build pre-renders Astro stories in Node. `storybook build` succeeds even when that silently fails, so `npm run verify` runs `npm run check:storybook` after it. If it fails, see [storybook/README.md](storybook/README.md#static-build).
 - Story timestamps come from fixed fixture dates shown as "Jun 26". On 1 January they gain a year ("Jun 26, 2026"), and Chromatic will flag that once.
 - `npm run typecheck` only covers `astro/`. Nothing typechecks `atproto/`, `cli/`, or `test/` — tests execute them, but type errors there go unreported.
-- `typescript` is held at 6.x: `@astrojs/check` and `@storybook-astro/framework` do not accept TypeScript 7 as a peer yet. `peer: true` in `.ncurc.json` skips it automatically.
+- `typescript` is held at 6.x: `@astrojs/check` and `@storybook-astro/framework` do not accept TypeScript 7 as a peer yet. Check peer ranges before bumping it.
+- `semantic-release` is held at 25.x: `semantic-release-gitmoji` requires `<26`.
 - The root `build-storybook` script ends with `--` so Chromatic's `--output-dir` reaches `storybook build`. Do not chain other commands onto it; they would receive the arguments instead.
 - Workflow files are only checked in CI, by the `actionlint` job (with shellcheck). A shell error in a `run:` step otherwise surfaces only when that step runs on GitHub. Run `actionlint` locally after editing `.github/workflows/`.
-- `npm-check-updates` is the only `devDependency`. Keep it there: anything in `dependencies` is installed in every consumer repo.
+- There are no `devDependencies`. Anything added to `dependencies` is installed in every consumer repo.
 - The `cli/index.ts` shebang needs `tsx`; inside this repo use `npm run sync:atproto` rather than the `snath-devx` bin.

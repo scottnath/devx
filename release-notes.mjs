@@ -5,10 +5,10 @@
  * - a "Dependency Updates" section (⬆️ ➕ ➖ commits), which the default template drops
  * - 🆕 commits under New Features (they trigger a minor release but were not listed)
  * - one nested bullet per dependency line found in a commit body, so the changelog
- *   says exactly which packages moved. scripts/deps-commit-message.mjs writes those lines.
+ *   says exactly which packages moved. See docs/dependency-updates.md.
  */
 
-/** Matches the lines written by scripts/deps-commit-message.mjs (a trailing "(label)" is allowed). */
+/** Matches "- name: from → to" dependency lines in a commit body (a trailing "(label)" is allowed). */
 const DEPENDENCY_LINE =
   /^- (\S+): (?:(\S+) → (\S+)(?: \(([^)]+)\))?|added at (\S+)|removed \(was ([^)]+)\))\s*$/;
 

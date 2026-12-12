@@ -51,7 +51,7 @@ After editing the lists, run `npm run extract:rules` to regenerate [gitmoji-rule
 
 Other patch emoji (📝, ♻️, 🎨, …) still trigger a release but are not listed in the notes — that matches the plugin's default behaviour.
 
-Under any listed commit, body lines of the form `- name: 1.0.0 → 1.1.0` are rendered as nested bullets. [`scripts/deps-commit-message.mjs`](../scripts/deps-commit-message.mjs) writes those lines; see [dependency-updates.md](dependency-updates.md).
+Under any listed commit, body lines of the form `- name: 1.0.0 → 1.1.0` are rendered as nested bullets. Write them by hand in dependency-update commits; see [dependency-updates.md](dependency-updates.md).
 
 `release-notes.test.ts` renders the template through the plugin's own classes, so an incompatible `semantic-release-gitmoji` update fails `npm test`.
 
