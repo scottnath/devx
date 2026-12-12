@@ -37,6 +37,20 @@ Known causes:
 - **A cast on `component`** (`component: X as unknown as AstroComponentFactory`). Storybook's indexer only records a component it can see as a plain identifier, and stories without a recorded component are skipped. Write `component: X`. The framework's `Preview` type accepts Astro components without a cast.
 - **`.storybook/preview.ts` cannot load in Node.** Pre-rendering evaluates it outside Vite, so anything it imports must not pull in `astro:` or `virtual:` modules at module scope. This is why `preview.ts` builds on the framework's `definePreview`, which loads the renderer lazily, instead of importing `@storybook-astro/renderer/entry-preview` directly.
 
+Separately, a failure that stops the build:
+
+- **`ERR_UNSUPPORTED_ESM_URL_SCHEME ... Received protocol 'virtual:'`** during "generating static routes". Since `@storybook-astro/framework` 2.0, the static build generates an Astro app (in `.astro/storybook-static-app`) and runs `astro build` on it. Its pages import `@storybook-astro/framework/server-app`, which imports `virtual:` modules, so Vite must bundle it. The framework sets `ssr.noExternal` for that, but Astro 7 pre-renders in the `prerender` Vite environment, which does not read it. Add the package to that environment in `astro.config.ts` (the framework merges your config into its app), as the reference site does:
+
+  ```ts
+  vite: {
+    environments: {
+      prerender: { resolve: { noExternal: ['@storybook-astro/framework'] } },
+    },
+  },
+  ```
+
+  Remove it once `@storybook-astro/framework` sets this itself.
+
 After any `@storybook-astro/*` or `storybook` update, the pre-render check covers the static build, and Chromatic's run covers rendering and play functions.
 
 The build prints `[ERROR] Failed to create the dev server app: transport was disconnected` while shutting down its pre-render server. It is harmless as long as the pre-render check passes.

@@ -25,7 +25,7 @@ Run from the repo root:
 
 | Path | Notes |
 |------|-------|
-| `astro.config.ts` | `site` + `base: '/devx'` for Pages. Vite is allowed to read `..` so the page can import the root README |
+| `astro.config.ts` | `site` + `base: '/devx'` for Pages. Vite is allowed to read `..` so the page can import the root README. Bundles `@storybook-astro/framework` into the `prerender` environment so `storybook build` can pre-render stories ([why](../storybook/README.md#static-build)) |
 | `src/pages/index.astro` | The whole site: root README → HTML |
 | `src/layouts/Layout.astro` | Page shell and global styles |
 | `src/components/Welcome.astro`, `Welcome.stories.ts` | Sample component and story, in the form consumers should copy |

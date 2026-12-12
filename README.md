@@ -130,6 +130,20 @@ import { defineAstroPreview } from '@scottnath/devx/storybook/preview';
 export default defineAstroPreview({});
 ```
 
+**`astro.config.ts`** — required for `storybook build`. `@storybook-astro/framework` 2 pre-renders stories with `astro build`, and on Astro 7 its runtime must be bundled into the `prerender` environment or the build fails with `ERR_UNSUPPORTED_ESM_URL_SCHEME ... 'virtual:'`:
+
+```typescript
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  vite: {
+    environments: {
+      prerender: { resolve: { noExternal: ['@storybook-astro/framework'] } },
+    },
+  },
+});
+```
+
 Optional: pass Storybook preview options (merged with Astro defaults):
 
 ```typescript
