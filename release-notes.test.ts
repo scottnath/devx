@@ -4,7 +4,6 @@ import { describe, it } from 'node:test';
 import releaseConfig from './release-config.mjs';
 import releaseConfigNpm from './release-config-npm.mjs';
 import { dependencyLines } from './release-notes.mjs';
-import { formatCommitMessage } from './scripts/deps-commit-message.mjs';
 
 const require = createRequire(import.meta.url);
 // Render through the real plugin internals so a plugin upgrade that breaks the template fails here.
@@ -32,16 +31,18 @@ async function render(commits: Commit[], config = releaseConfig): Promise<string
   return notes.toString();
 }
 
-const depsBody = formatCommitMessage(
-  { dependencies: { astro: '7.3.4', '@atproto/api': '0.20.44', gone: '1.0.0' } },
-  { dependencies: { astro: '7.4.10', '@atproto/api': '0.31.0', fresh: '2.0.0' } },
-)
-  .split('\n')
-  .slice(2)
-  .join('\n');
+const depsBody = [
+  'Dependencies:',
+  '- @atproto/api: 0.20.44 → 0.31.0',
+  '- astro: 7.3.4 → 7.4.10',
+  '- fresh: added at 2.0.0',
+  '- gone: removed (was 1.0.0)',
+  '',
+  'Verified: npm run verify',
+].join('\n');
 
 describe('dependencyLines', () => {
-  it('extracts the lines written by scripts/deps-commit-message.mjs', () => {
+  it('extracts "- name: from → to" dependency lines', () => {
     assert.deepEqual(dependencyLines(depsBody), [
       '`@atproto/api` 0.20.44 → 0.31.0',
       '`astro` 7.3.4 → 7.4.10',

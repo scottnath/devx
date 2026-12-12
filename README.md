@@ -310,8 +310,6 @@ Start with [AGENTS.md](AGENTS.md): a map of the repo, the commands, and the rule
 ```bash
 npm ci
 npm run verify       # rules, unit tests, typecheck, site build, Storybook build + pre-render check
-npm run deps:check   # list available updates (npm-check-updates)
-npm run deps:update  # upgrade, verify, and write the changelog-ready commit message
 ```
 
-Dependency updates run daily in CI and follow [docs/dependency-updates.md](docs/dependency-updates.md). Chromatic runs on every push.
+Dependency updates are made by hand and follow [docs/dependency-updates.md](docs/dependency-updates.md). Chromatic runs on every push.

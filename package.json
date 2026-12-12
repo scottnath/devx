@@ -17,8 +17,6 @@
     "check:storybook": "node scripts/check-storybook-static.mjs",
     "test": "node --import tsx test.config.js --coverage",
     "verify": "npm run extract:rules && npm test && npm run typecheck && npm run build && npm run build-storybook && npm run check:storybook",
-    "deps:check": "ncu",
-    "deps:update": "ncu --doctor -u && npm update && npm run verify && node scripts/deps-commit-message.mjs",
     "sync:atproto": "node --import tsx cli/index.ts atproto sync",
     "sync:atproto:dry-run": "node --import tsx cli/index.ts atproto sync --dry-run"
   },
@@ -83,8 +81,5 @@
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"
-  },
-  "devDependencies": {
-    "npm-check-updates": "23.1.1"
   }
 }
