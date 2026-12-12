@@ -176,7 +176,7 @@ export const Default = meta.story({
 });
 ```
 
-Import `expect` (and `fn`, `userEvent`, …) from `storybook/test`. In Storybook 10 that is built in; the old `@storybook/test` package is deprecated. Write `component: Welcome` with no type cast — a cast hides the component from Storybook's indexer and the story will not pre-render in the static build.
+Import `expect` (and `fn`, `userEvent`, …) from `storybook/test`. In Storybook 10 and 11 that is built in; the old `@storybook/test` package is deprecated. Write `component: Welcome` with no type cast — a cast hides the component from Storybook's indexer and the story will not pre-render in the static build.
 
 ## Interaction tests
 

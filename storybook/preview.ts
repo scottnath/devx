@@ -1,6 +1,9 @@
-import { definePreview, type Preview } from '@storybook-astro/framework';
-import type { ProjectAnnotations } from 'storybook/internal/types';
-import type { AstroRenderer } from '@storybook-astro/renderer/types';
+import {
+  definePreview,
+  type AstroRenderer,
+  type Preview,
+  type ProjectAnnotations,
+} from '@storybook-astro/framework';
 import { defaultPreviewParameters } from '@storybook-astro/renderer/preview-defaults';
 
 const defaultControlsMatchers = {
@@ -32,16 +35,25 @@ export function defineAstroPreview(
   });
 }
 
-export type { AstroRenderer } from '@storybook-astro/renderer/types';
+export type { AstroRenderer } from '@storybook-astro/framework';
 
-/** The renderer's default parameters. Kept for compatibility; `defineAstroPreview` applies them. */
+/**
+ * The renderer's default parameters.
+ *
+ * @deprecated `defineAstroPreview` (through the framework's `definePreview`)
+ * already applies them. Will be removed in the next major release.
+ */
 export const astroParameters = { renderer: 'astro' as const, ...defaultPreviewParameters };
 
 type EntryPreview = typeof import('@storybook-astro/renderer/entry-preview');
 
 /**
- * Kept for compatibility; `defineAstroPreview` wires this up. Loads the renderer
- * on first call, because importing it eagerly breaks the static build.
+ * Loads the renderer on first call, because importing it eagerly breaks the static build.
+ *
+ * @deprecated `defineAstroPreview` wires up rendering itself, and Storybook's Vite
+ * builder imports the renderer directly, so this wrapper is never needed. Typed
+ * loosely: the renderer ships no types for `entry-preview`. Will be removed in the
+ * next major release.
  */
 export async function renderToCanvas(
   ...args: Parameters<EntryPreview['renderToCanvas']>
@@ -51,8 +63,12 @@ export async function renderToCanvas(
 }
 
 /**
- * Kept for compatibility; `defineAstroPreview` wires this up. Now async: it loads
- * the renderer on first call.
+ * Async: loads the renderer on first call.
+ *
+ * @deprecated `defineAstroPreview` wires up rendering itself, and Storybook's Vite
+ * builder imports the renderer directly, so this wrapper is never needed. Typed
+ * loosely: the renderer ships no types for `entry-preview`. Will be removed in the
+ * next major release.
  */
 export async function render(
   ...args: Parameters<EntryPreview['render']>

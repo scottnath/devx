@@ -4,7 +4,7 @@ Storybook preview helper for Astro projects, exported as `@scottnath/devx/storyb
 
 | File | Responsibility |
 |------|----------------|
-| `preview.ts` | `defineAstroPreview(input)` — the framework's `definePreview` plus default control matchers (`color`, `date`). Also exports `astroParameters`, `render`, `renderToCanvas` for compatibility |
+| `preview.ts` | `defineAstroPreview(input)` — the framework's `definePreview` plus default control matchers (`color`, `date`). Also exports the `AstroRenderer` type, and the deprecated `astroParameters`, `render`, `renderToCanvas` |
 
 Consumer usage (also in the root README):
 
@@ -19,7 +19,7 @@ Stories then use `preview.meta({...})` and `meta.story({...})`. Working example:
 
 ## Interaction tests
 
-Follow [Storybook's interaction testing guide](https://storybook.js.org/docs/writing-tests/interaction-testing): give each story a `play` function and import `expect`, `fn`, `userEvent` from `storybook/test`. That module is built into Storybook 10; the `@storybook/test` package is the Storybook 8 version and is deprecated.
+Follow [Storybook's interaction testing guide](https://storybook.js.org/docs/writing-tests/interaction-testing): give each story a `play` function and import `expect`, `fn`, `userEvent` from `storybook/test`. That module is built into Storybook 10 and 11; the `@storybook/test` package is the Storybook 8 version and is deprecated.
 
 Play functions run:
 
@@ -55,6 +55,12 @@ After any `@storybook-astro/*` or `storybook` update, the pre-render check cover
 
 The build prints `[ERROR] Failed to create the dev server app: transport was disconnected` while shutting down its pre-render server. It is harmless as long as the pre-render check passes.
 
-## Compatibility exports
+## Deprecated exports
 
-`astroParameters`, `render` and `renderToCanvas` were re-exports of the renderer's preview entry. They are kept so existing imports work, but `render` and `renderToCanvas` now load the renderer on first call; `render` returns a promise. `defineAstroPreview` wires up rendering itself, so new code does not need them.
+`astroParameters`, `render` and `renderToCanvas` are deprecated and will be removed in the next major release. They were re-exports of the renderer's preview entry, and none of them is needed:
+
+- `defineAstroPreview` applies the renderer's default parameters and wires up rendering through the framework's `definePreview`.
+- Storybook's Vite builder imports `@storybook-astro/renderer/entry-preview` itself, so the lazy `render` / `renderToCanvas` wrappers never delay loading it (the build reports `INEFFECTIVE_DYNAMIC_IMPORT` for them).
+- The renderer ships no type declarations for `entry-preview`, so both wrappers are effectively typed `any`.
+
+Import types from `@storybook-astro/framework` (`AstroRenderer`, `Preview`, `ProjectAnnotations`) rather than `@storybook-astro/renderer/types` or `storybook/internal/types`; Storybook 11 is making more of `storybook/internal/*` private.
